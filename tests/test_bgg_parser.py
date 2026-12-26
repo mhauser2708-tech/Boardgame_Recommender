@@ -36,3 +36,18 @@ def test_parse_game_missing_fields():
     assert result["max_players"] is None
     assert result["bayes_average"] is None
 
+def test_parse_game_zero_ratings_is_kept():
+    zero_ratings_item = ET.fromstring("""
+<item type="boardgame" id="12345">
+    <name type="primary" value="Zero Ratings Game" />
+    <statistics>
+        <ratings>
+            <bayesaverage value="0" />
+            <usersrated value="0" />
+        </ratings>
+    </statistics>
+</item>
+""")
+    result = parse_game(zero_ratings_item)
+    assert result["users_rated"] == 0
+    assert result["bayes_average"] is None
