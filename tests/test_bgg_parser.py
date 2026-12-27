@@ -1,11 +1,15 @@
 import xml.etree.ElementTree as ET
 
-from boardgame_recommender.bgg_parser import parse_game
+from boardgame_recommender.bgg_parser import parse_game, parse_links
 
 COMPLETE_GAME_XML = """
 <item type="boardgame" id="42">
     <name type="primary" value="Test Game" />
     <name type="alternate" value="Testspiel" />
+    <link type="boardgamemechanic" id="2072" value="Dice Rolling" />
+    <link type="boardgamemechanic" id="2073" value="Hand Management" />
+    <link type="boardgamecategory" id="102" value="Strategy" />
+    <link type="boardgamedesigner" id="103" value="Adventure" />
     <minplayers value="2" />
     <maxplayers value="5" />
     <statistics>
@@ -36,6 +40,7 @@ def test_parse_game_missing_fields():
     assert result["max_players"] is None
     assert result["bayes_average"] is None
 
+
 def test_parse_game_zero_ratings_is_kept():
     zero_ratings_item = ET.fromstring("""
 <item type="boardgame" id="12345">
@@ -51,3 +56,14 @@ def test_parse_game_zero_ratings_is_kept():
     result = parse_game(zero_ratings_item)
     assert result["users_rated"] == 0
     assert result["bayes_average"] is None
+
+
+def test_parse_links_filters_by_type():
+    item = ET.fromstring(COMPLETE_GAME_XML)
+
+    mechanics = parse_links(item, "boardgamemechanic")
+    categories = parse_links(item, "boardgamecategory")
+
+    assert mechanics == [{"id": 2072, "name": "Dice Rolling"}, {"id": 2073, "name": "Hand Management"}]
+    assert categories == [{"id": 102, "name": "Strategy"}]
+

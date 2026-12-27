@@ -59,3 +59,13 @@ def parse_game(item) -> dict:
         "image_url": get_text(item, "image"),
     }
 
+def parse_links(item, link_type: str) -> list[dict]:
+    """Return id and name of all <link> elements of the given type."""
+    results = []
+    for link in item.findall("link"):
+        if link.get("type") == link_type:
+            results.append({
+                "id": int(link.get("id")),
+                "name": link.get("value"),
+            })
+    return results
