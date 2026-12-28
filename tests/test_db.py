@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 import pytest
-from boardgame_recommender.db import get_connection, save_game
+from boardgame_recommender.db import get_connection, save_categories, save_game, save_mechanics
 
 
 SCHEMA_PATH = Path(__file__).parent.parent / "sql" / "schema.sql"
@@ -57,4 +57,84 @@ def test_save_game_updates_existing_game(db_conn):
     name = db_conn.execute("SELECT name FROM games WHERE game_id = ?", (1,)).fetchone()[0]
     assert name == "Renamed Game"
 
-   
+
+def make_game(game_id: int) -> dict:
+    """Return a minimal game dict that satisfies the games table."""
+    return {
+        "game_id": game_id,
+        "name": f"Game {game_id}",
+        "game_type": "boardgame",
+        "min_players": None,
+        "max_players": None,
+        "bayes_average": None,
+        "year_published": None,
+        "playing_time": None,
+        "min_playtime": None,
+        "max_playtime": None,
+        "min_age": None,
+        "average_weight": None,
+        "average_rating": None,
+        "users_rated": None,
+        "image_url": None,
+    }
+
+
+DICE = {"id": 2072, "name": "Dice Rolling"}
+HAND = {"id": 2040, "name": "Hand Management"}
+
+
+def test_save_mechanics_saving_twice_creates_no_duplicates(db_conn):
+    save_game(db_conn, make_game(1))
+    save_mechanics(db_conn, 1, [DICE, HAND])
+    save_mechanics(db_conn, 1, [DICE, HAND])
+
+    links = db_conn.execute(
+        "SELECT game_id, mechanic_id FROM game_mechanics ORDER BY mechanic_id"
+    ).fetchall()
+    assert links == [(1, 2040), (1, 2072)]
+
+    count = db_conn.execute("SELECT COUNT(*) FROM mechanics").fetchone()[0]
+    assert count == 2
+
+
+def test_save_mechanics_duplicate_in_list_is_ignored(db_conn):
+    save_game(db_conn, make_game(1))
+    save_mechanics(db_conn, 1, [DICE, DICE])
+
+    count = db_conn.execute("SELECT COUNT(*) FROM game_mechanics").fetchone()[0]
+    assert count == 1
+
+
+def test_save_mechanics_shared_mechanic_is_stored_once(db_conn):
+    save_game(db_conn, make_game(1))
+    save_game(db_conn, make_game(2))
+    save_mechanics(db_conn, 1, [DICE])
+    save_mechanics(db_conn, 2, [DICE])
+
+    mechanic_count = db_conn.execute("SELECT COUNT(*) FROM mechanics").fetchone()[0]
+    link_count = db_conn.execute("SELECT COUNT(*) FROM game_mechanics").fetchone()[0]
+    assert mechanic_count == 1
+    assert link_count == 2
+
+
+def test_save_mechanics_removed_mechanic_is_unlinked(db_conn):
+    save_game(db_conn, make_game(1))
+    save_mechanics(db_conn, 1, [DICE, HAND])
+    save_mechanics(db_conn, 1, [DICE])
+
+    links = db_conn.execute("SELECT mechanic_id FROM game_mechanics").fetchall()
+    assert links == [(2072,)]
+
+
+def test_save_mechanics_requires_saved_game(db_conn):
+    with pytest.raises(sqlite3.IntegrityError):
+        save_mechanics(db_conn, 999, [DICE])
+
+
+def test_save_categories_links_game(db_conn):
+    save_game(db_conn, make_game(1))
+    save_categories(db_conn, 1, [{"id": 1021, "name": "Economic"}])
+    save_categories(db_conn, 1, [{"id": 1021, "name": "Economic"}])
+
+    links = db_conn.execute("SELECT game_id, category_id FROM game_categories").fetchall()
+    assert links == [(1, 1021)]

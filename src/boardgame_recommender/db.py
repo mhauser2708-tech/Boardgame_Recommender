@@ -34,5 +34,56 @@ def save_game(conn: sqlite3.Connection, game: dict) -> None:
         """,
         game
     )
-    
-    
+
+
+def save_mechanics(conn: sqlite3.Connection, game_id: int, mechanics: list[dict]) -> None:
+    """Save mechanics and link them to the game.
+
+    The game must already be saved (foreign key). Existing links of the game
+    are replaced, so a mechanic that BGG removed from the game is unlinked too.
+    """
+    conn.execute("DELETE FROM game_mechanics WHERE game_id = ?", (game_id,))
+    for mechanic in mechanics:
+        conn.execute(
+            """
+            INSERT INTO mechanics (mechanic_id, mechanic_name)
+            VALUES (?, ?)
+            ON CONFLICT(mechanic_id) DO UPDATE SET
+                mechanic_name = excluded.mechanic_name
+            """,
+            (mechanic["id"], mechanic["name"]),
+        )
+        conn.execute(
+            """
+            INSERT INTO game_mechanics (game_id, mechanic_id)
+            VALUES (?, ?)
+            ON CONFLICT DO NOTHING
+            """,
+            (game_id, mechanic["id"]),
+        )
+
+
+def save_categories(conn: sqlite3.Connection, game_id: int, categories: list[dict]) -> None:
+    """Save categories and link them to the game.
+
+    Works like save_mechanics, for the categories and game_categories tables.
+    """
+    conn.execute("DELETE FROM game_categories WHERE game_id = ?", (game_id,))
+    for category in categories:
+        conn.execute(
+            """
+            INSERT INTO categories (category_id, category_name)
+            VALUES (?, ?)
+            ON CONFLICT(category_id) DO UPDATE SET
+                category_name = excluded.category_name
+            """,
+            (category["id"], category["name"]),
+        )
+        conn.execute(
+            """
+            INSERT INTO game_categories (game_id, category_id)
+            VALUES (?, ?)
+            ON CONFLICT DO NOTHING
+            """,
+            (game_id, category["id"]),
+        )
