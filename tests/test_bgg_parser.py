@@ -1,6 +1,6 @@
 import xml.etree.ElementTree as ET
 
-from boardgame_recommender.bgg_parser import parse_game, parse_links
+from boardgame_recommender.bgg_parser import parse_game, parse_links, get_item
 
 COMPLETE_GAME_XML = """
 <item type="boardgame" id="42">
@@ -19,7 +19,9 @@ COMPLETE_GAME_XML = """
     </statistics>
 </item>
 """
+EMPTY_RESPONSE = '<?xml version="1.0" encoding="utf-8"?><items termsofuse="https://boardgamegeek.com/xmlapi/termsofuse"></items>'
 
+RESPONSE_WITH_GAME = "<items>" + COMPLETE_GAME_XML + "</items>"
 
 def test_parse_game_complete():
     item = ET.fromstring(COMPLETE_GAME_XML)
@@ -67,3 +69,15 @@ def test_parse_links_filters_by_type():
     assert mechanics == [{"id": 2072, "name": "Dice Rolling"}, {"id": 2073, "name": "Hand Management"}]
     assert categories == [{"id": 102, "name": "Strategy"}]
 
+
+def test_get_item_returns_game():
+    # get_item mit RESPONSE_WITH_GAME aufrufen
+    result = get_item(RESPONSE_WITH_GAME)
+    # prüfen: Ergebnis ist nicht None und hat die id "42"
+    assert result.get("id") == "42"
+
+def test_get_item_returns_none_for_empty_response():
+    
+    result = get_item(EMPTY_RESPONSE)
+    # prüfen: Ergebnis ist None
+    assert result is None

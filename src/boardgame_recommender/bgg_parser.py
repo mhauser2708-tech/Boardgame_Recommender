@@ -1,3 +1,5 @@
+import xml.etree.ElementTree as ET
+
 def get_value(item, path):
     """Return the 'value' attribute of the element at path, or None if it is missing."""
     element = item.find(path)
@@ -69,3 +71,10 @@ def parse_links(item, link_type: str) -> list[dict]:
                 "name": link.get("value"),
             })
     return results
+
+def get_item(xml_text: str):
+    """Return the <item> element from a BGG response, or None if there is none."""
+    root = ET.fromstring(xml_text)
+    return root.find("item")
+
+
