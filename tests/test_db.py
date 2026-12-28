@@ -6,36 +6,30 @@ from boardgame_recommender.db import get_connection, save_game
 
 SCHEMA_PATH = Path(__file__).parent.parent / "sql" / "schema.sql"
 
-
-def test_foreign_keys_are_enforced(tmp_path):
+@pytest.fixture
+def db_conn(tmp_path):
     db_path = tmp_path / "test.db"
-
     setup_conn = sqlite3.connect(db_path)
     setup_conn.executescript(SCHEMA_PATH.read_text())
     setup_conn.close()
-
     conn = get_connection(db_path)
+    yield conn
+    conn.close()
 
-    cursor = conn.execute("INSERT INTO users (username_hash) VALUES (?)", ("test-hash",))
+
+def test_foreign_keys_are_enforced(db_conn):
+    cursor = db_conn.execute("INSERT INTO users (username_hash) VALUES (?)", ("test-hash",))
     user_id = cursor.lastrowid
 
     with pytest.raises(sqlite3.IntegrityError):
-        conn.execute(
+        db_conn.execute(
             "INSERT INTO user_ratings (user_id, game_id, rating) VALUES (?, ?, ?)",
             (user_id, 999999, 8.0),
         )
 
-    conn.close()
+    
 
-def test_save_game_updates_existing_game(tmp_path):
-    db_path = tmp_path / "test.db"
-
-    setup_conn = sqlite3.connect(db_path)
-    setup_conn.executescript(SCHEMA_PATH.read_text())
-    setup_conn.close()
-
-    conn = get_connection(db_path)
-
+def test_save_game_updates_existing_game(db_conn):
     game_data = {
         "game_id": 1,
         "name": "Test Game",
@@ -53,14 +47,14 @@ def test_save_game_updates_existing_game(tmp_path):
         "users_rated": 1000,
         "image_url": "http://example.com/image.jpg",
     }
-    save_game(conn, game_data)
+    save_game(db_conn, game_data)
     game_data["name"] = "Renamed Game"
-    save_game(conn, game_data)
+    save_game(db_conn, game_data)
 
-    count = conn.execute("SELECT COUNT(*) FROM games").fetchone()[0]
+    count = db_conn.execute("SELECT COUNT(*) FROM games").fetchone()[0]
     assert count == 1
 
-    name = conn.execute("SELECT name FROM games WHERE game_id = ?", (1,)).fetchone()[0]
+    name = db_conn.execute("SELECT name FROM games WHERE game_id = ?", (1,)).fetchone()[0]
     assert name == "Renamed Game"
 
-    conn.close()
+   
