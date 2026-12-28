@@ -71,13 +71,10 @@ def test_parse_links_filters_by_type():
 
 
 def test_get_item_returns_game():
-    # get_item mit RESPONSE_WITH_GAME aufrufen
     result = get_item(RESPONSE_WITH_GAME)
-    # prüfen: Ergebnis ist nicht None und hat die id "42"
     assert result.get("id") == "42"
 
-def test_get_item_returns_none_for_empty_response():
-    
+
+def test_get_item_returns_none_for_empty_response(): 
     result = get_item(EMPTY_RESPONSE)
-    # prüfen: Ergebnis ist None
     assert result is None
