@@ -96,3 +96,9 @@ def save_categories(conn: sqlite3.Connection, game_id: int, categories: list[dic
             """,
             (game_id, category["id"]),
         )
+
+
+def get_saved_game_ids(conn: sqlite3.Connection) -> set[int]:
+    """Return the IDs of all games that are already in the database."""
+    rows = conn.execute("SELECT game_id FROM games").fetchall()
+    return {row[0] for row in rows}

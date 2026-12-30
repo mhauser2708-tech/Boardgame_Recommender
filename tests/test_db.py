@@ -1,6 +1,13 @@
 import sqlite3
 import pytest
-from boardgame_recommender.db import get_connection, init_db, save_categories, save_game, save_mechanics
+from boardgame_recommender.db import (
+    get_connection,
+    get_saved_game_ids,
+    init_db,
+    save_categories,
+    save_game,
+    save_mechanics,
+)
 
 
 @pytest.fixture
@@ -144,3 +151,11 @@ def test_init_db_can_run_twice(tmp_path):
     tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     conn.close()
     assert {"games", "mechanics", "game_mechanics", "categories", "game_categories", "users", "user_ratings"} <= tables
+
+
+def test_get_saved_game_ids(db_conn):
+    assert get_saved_game_ids(db_conn) == set()
+
+    save_game(db_conn, make_game(1))
+    save_game(db_conn, make_game(2))
+    assert get_saved_game_ids(db_conn) == {1, 2}
