@@ -1,17 +1,12 @@
 import sqlite3
-from pathlib import Path
 import pytest
-from boardgame_recommender.db import get_connection, save_categories, save_game, save_mechanics
+from boardgame_recommender.db import get_connection, init_db, save_categories, save_game, save_mechanics
 
-
-SCHEMA_PATH = Path(__file__).parent.parent / "sql" / "schema.sql"
 
 @pytest.fixture
 def db_conn(tmp_path):
     db_path = tmp_path / "test.db"
-    setup_conn = sqlite3.connect(db_path)
-    setup_conn.executescript(SCHEMA_PATH.read_text())
-    setup_conn.close()
+    init_db(db_path)
     conn = get_connection(db_path)
     yield conn
     conn.close()
@@ -138,3 +133,14 @@ def test_save_categories_links_game(db_conn):
 
     links = db_conn.execute("SELECT game_id, category_id FROM game_categories").fetchall()
     assert links == [(1, 1021)]
+
+
+def test_init_db_can_run_twice(tmp_path):
+    db_path = tmp_path / "test.db"
+    init_db(db_path)
+    init_db(db_path)
+
+    conn = sqlite3.connect(db_path)
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    conn.close()
+    assert {"games", "mechanics", "game_mechanics", "categories", "game_categories", "users", "user_ratings"} <= tables

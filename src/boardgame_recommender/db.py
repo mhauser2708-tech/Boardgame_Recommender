@@ -1,6 +1,15 @@
 import sqlite3
 from pathlib import Path
 
+SCHEMA_PATH = Path(__file__).resolve().parents[2] / "sql" / "schema.sql"
+
+
+
+def init_db(db_path: Path) -> None:
+    """Create all tables from sql/schema.sql. Safe to run on an existing database."""
+    conn = sqlite3.connect(db_path)
+    conn.executescript(SCHEMA_PATH.read_text())
+    conn.close()
 
 
 def get_connection(db_path: Path) -> sqlite3.Connection:

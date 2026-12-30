@@ -6,3 +6,4 @@ __pycache__/
 *.sqbpro
 scratch.py
 catan.xml
+*.egg-info/
