@@ -1,4 +1,5 @@
 import sqlite3
+import pandas as pd
 
 from boardgame_recommender.bgg_client import fetch_game_xml
 from boardgame_recommender.bgg_parser import get_item, parse_game, parse_links
@@ -26,3 +27,16 @@ def ingest_game(conn: sqlite3.Connection, game_id: int, token: str) -> bool:
 
     conn.commit()
     return True
+
+
+
+
+def load_top_game_ids(csv_path: str, n: int) -> list[int]:
+    """Return the IDs of the n highest-ranked base games from the BGG ranks CSV."""
+    df = pd.read_csv(csv_path)
+    df = df[df["is_expansion"] != 1]
+    df = df[df["rank"]>0]
+    df = df.sort_values("rank", ascending = True)
+    df = df.head(n)
+    return df["id"].tolist()
+  
